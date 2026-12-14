@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagi Kopi Outlet Map</title>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  --blue:#0076F9; --navy:#004DBD; --orange:#F47920; --ink:#191919;
+  --bg:#F4F6FA; --card:#FFFFFF; --line:#E3E7EE; --muted:#666B75;
+  --font:"Satoshi","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.title h1{margin:0;font-size:1.35rem;font-weight:700;letter-spacing:-.01em}
+.title h1 span{color:var(--blue)}
+.title p{margin:2px 0 0;color:var(--muted);font-size:.88rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 .85rem var(--font);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+main{flex:1;display:flex;min-height:0}
+#map{flex:1;min-height:420px}
+aside{width:340px;background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.search{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.search input{width:100%;font:500 .9rem var(--font);padding:9px 12px;border:1px solid var(--line);border-radius:10px;outline:none}
+.search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,118,249,.15)}
+.note{margin:8px 0 0;font-size:.75rem;color:var(--muted);line-height:1.35}
+.list{overflow-y:auto;flex:1;padding:6px 0 16px}
+.zone{padding:10px 16px 4px}
+.zone-h{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:4px 0;font:700 .82rem var(--font);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;color:var(--ink);text-align:left}
+.zone-h .cnt{margin-left:auto;font-weight:500;color:var(--muted);text-transform:none}
+.zone-h[aria-pressed="false"]{opacity:.4}
+.sw{width:12px;height:12px;border-radius:4px;flex:none}
+.item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:7px 10px 7px 20px;cursor:pointer;font:inherit;color:inherit}
+.item:hover,.item.active{background:#EEF4FF}
+.item b{font-weight:700;font-size:.92rem}
+.item small{display:block;color:var(--muted);font-size:.78rem;margin-top:1px}
+.badge{display:inline-block;background:var(--orange);color:#fff;font-size:.66rem;font-weight:700;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+/* markers */
+.pin{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pin.new{animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(244,121,32,.6)}70%{box-shadow:0 0 0 12px rgba(244,121,32,0)}100%{box-shadow:0 0 0 0 rgba(244,121,32,0)}}
+.leaflet-tooltip.lbl{background:rgba(255,255,255,.92);border:0;box-shadow:0 1px 3px rgba(0,0,0,.2);font:700 .74rem var(--font);padding:2px 7px;border-radius:6px;color:var(--ink)}
+.leaflet-tooltip.lbl:before{display:none}
+.leaflet-popup-content-wrapper{border-radius:14px}
+.leaflet-popup-content{margin:14px 16px;font-family:var(--font);min-width:230px}
+.pp-zone{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;font-weight:700;color:#fff;border-radius:999px;padding:3px 10px}
+.pp h3{margin:8px 0 6px;font-size:1.1rem}
+.pp dl{margin:0;font-size:.83rem;line-height:1.4}
+.pp dt{color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.pp dd{margin:0}
+.pp a.gm{display:inline-block;margin-top:10px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:.82rem;padding:7px 12px;border-radius:9px}
+.pp .new{margin-top:8px;background:#FFF2E8;color:#A84C0B;border-radius:8px;padding:6px 9px;font-size:.8rem;font-weight:500}
+.sch{width:18px;height:18px;border-radius:5px;background:#191919;color:#fff;display:flex;align-items:center;justify-content:center;font:700 10px var(--font);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.chip.sch-toggle[aria-pressed="true"]{background:#191919;border-color:#191919}
+@media (max-width:820px){
+  main{flex-direction:column}
+  #map{min-height:58vh}
+  aside{width:100%;border-left:0;border-top:1px solid var(--line);max-height:none}
+  .list{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>Bagi Kopi <span>Outlet Map</span></h1>
+    <p id="sub"></p>
+  </div>
+  <div class="chips" id="areas">
+    <button class="chip" data-area="all" aria-pressed="true">Semua</button>
+    <button class="chip" data-area="Jabodetabek" aria-pressed="false">Jabodetabek</button>
+    <button class="chip" data-area="Bandung Raya" aria-pressed="false">Bandung Raya</button>
+    <button class="chip" data-area="Surabaya" aria-pressed="false">Surabaya</button>
+    <button class="chip sch-toggle" id="schBtn" aria-pressed="true" hidden>SMK Kuliner/Perhotelan</button>
+  </div>
+</header>
+<main>
+  <div id="map" role="region" aria-label="Peta outlet Bagi Kopi"></div>
+  <aside>
+    <div class="search">
+      <input id="q" type="search" placeholder="Cari outlet, kecamatan, patokan…" aria-label="Cari outlet">
+      <p class="note">Arahkan kursor ke pin untuk melihat nama outlet; zoom in untuk semua label. Klik nama wilayah untuk menyembunyikan/menampilkan pin. Patokan adalah perkiraan, mohon dicek.</p>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const OUTLETS = [{"name": "Cilandak Barat", "zone": "Jakarta Selatan", "kec": "Cilandak", "landmark": "Dekat Cilandak Town Square (Citos)", "addr": "Jl. Caringin Timur No. 22, Cilandak Barat, Kec. Cilandak, Jakarta Selatan 12430", "lat": -6.285012, "lon": 106.79329, "isNew": false}, {"name": "Kemang Utara", "zone": "Jakarta Selatan", "kec": "Mampang Prapatan", "landmark": "Dekat Jl. Kemang Raya", "addr": "Jl. Bangka II No.16D, Pela Mampang, Kec. Mampang Prapatan, Jakarta Selatan 12720", "lat": -6.242926, "lon": 106.820062, "isNew": false}, {"name": "Lebak Bulus", "zone": "Jakarta Selatan", "kec": "Cilandak", "landmark": "Dekat Stasiun MRT Lebak Bulus", "addr": "Jl. Lebak Bulus Raya No.110, Lebak Bulus, Kec. Cilandak, Jakarta Selatan 12440", "lat": -6.299746, "lon": 106.777284, "isNew": false}, {"name": "Lenteng Agung", "zone": "Jakarta Selatan", "kec": "Jagakarsa", "landmark": "Jl. Raya Lenteng Agung, arah Stasiun Tanjung Barat", "addr": "Jl. Raya Lenteng Agung No.1, Lenteng Agung, Kec. Jagakarsa, Jakarta Selatan 12640", "lat": -6.350743, "lon": 106.832671, "isNew": false}, {"name": "Cawang", "zone": "Jakarta Timur", "kec": null, "landmark": "Dekat Simpang Cawang (Jl. D.I. Panjaitan)", "addr": null, "lat": -6.236789, "lon": 106.878329, "isNew": false}, {"name": "Kalimalang", "zone": "Jakarta Timur", "kec": "Duren Sawit", "landmark": "Dekat Buaran Plaza, Kalimalang", "addr": "Jl. Radin Inten II No.40, Duren Sawit, Kec. Duren Sawit, Jakarta Timur 13440", "lat": -6.247006, "lon": 106.919581, "isNew": false}, {"name": "Kayu Putih", "zone": "Jakarta Timur", "kec": "Pulo Gadung", "landmark": "Dekat kawasan Pulomas", "addr": "Jl. Kayu Putih I No.1, Pulo Gadung, Kec. Pulo Gadung, Jakarta Timur 13230", "lat": -6.180309, "lon": 106.892247, "isNew": false}, {"name": "Setu Cipayung", "zone": "Jakarta Timur", "kec": "Cipayung", "landmark": "Kawasan Setu, Cipayung", "addr": null, "lat": -6.307025, "lon": 106.91562, "isNew": false}, {"name": "Pengumben", "zone": "Jakarta Barat", "kec": "Kebon Jeruk", "landmark": "Komp. Bulog, Jl. Raya Pos Pengumben", "addr": "Jl. Raya Pos Pengumben (Komp. Bulog Blok 1 No.2), Sukabumi Selatan, Kec. Kebon Jeruk, Jakarta Barat 11560", "lat": -6.216524, "lon": 106.771497, "isNew": false}, {"name": "Bintaro", "zone": "Tangerang Selatan", "kec": "Ciputat Timur", "landmark": "Bintaro Sektor 3, dekat Bintaro Plaza", "addr": "Jl. Bintaro Selatan No.5 Sektor 3, Rengas, Kec. Ciputat Timur, Tangerang Selatan 15319", "lat": -6.274576, "lon": 106.752409, "isNew": false}, {"name": "Ciputat Jombang", "zone": "Tangerang Selatan", "kec": "Ciputat", "landmark": "Jl. Raya Ciputat–Jombang", "addr": "Jl. Ciputat - Jombang No.9, Jombang, Kec. Ciputat, Tangerang Selatan 15414", "lat": -6.303521, "lon": 106.717826, "isNew": false}, {"name": "Ciputat Juanda", "zone": "Tangerang Selatan", "kec": null, "landmark": "Dekat UIN Syarif Hidayatullah", "addr": null, "lat": -6.309494, "lon": 106.755608, "isNew": false}, {"name": "Pamulang", "zone": "Tangerang Selatan", "kec": "Pamulang", "landmark": "Jl. Pajajaran, Pamulang Barat", "addr": "Jl. Pajajaran No.1, Pamulang Barat, Kec. Pamulang, Tangerang Selatan 15417", "lat": -6.33506, "lon": 106.739138, "isNew": false}, {"name": "Ciledug", "zone": "Kota Tangerang", "kec": "Ciledug", "landmark": "Jl. HOS Cokroaminoto, dekat CBD Ciledug", "addr": "Jl. HOS Cokroaminoto No. 2, Sudirman Jaya, Kec. Ciledug, Kota Tangerang 15151", "lat": -6.224853, "lon": 106.710878, "isNew": false}, {"name": "Karawaci", "zone": "Kota Tangerang", "kec": null, "landmark": "Kawasan Karawaci", "addr": null, "lat": -6.194647, "lon": 106.622669, "isNew": false}, {"name": "Margonda Raya", "zone": "Depok", "kec": "Pancoran Mas", "landmark": "Dekat Stasiun Depok Baru", "addr": "Jl. Margonda Dalam No.6, Depok, Kec. Pancoran Mas, Kota Depok 16431", "lat": -6.398378, "lon": 106.819639, "isNew": false}, {"name": "Pekayon", "zone": "Kota Bekasi", "kec": "Bekasi Selatan", "landmark": "Jl. Raya Pekayon", "addr": "Jl. Raya Pekayon No. 16, Jaka Setia, Kec. Bekasi Selatan, Kota Bekasi 17147", "lat": -6.273233, "lon": 106.978767, "isNew": false}, {"name": "Kranggan", "zone": "Kota Bekasi", "kec": "Jatisampurna", "landmark": "Jl. Raya Kranggan, arah Cibubur", "addr": "Jl. Raya Kranggan, Jatisampurna, Kec. Jatisampurna, Kota Bekasi 17433", "lat": -6.374258, "lon": 106.917474, "isNew": false}, {"name": "Kota Wisata", "zone": "Kab. Bogor", "kec": "Gunung Putri", "landmark": "Dalam kawasan Kota Wisata Cibubur", "addr": "Jl. Wisata Utama, Cibubur Boulevard Cluster Florence No.15 Blok H1, Ciangsana, Kec. Gunung Putri, Kab. Bogor 16968", "lat": -6.373875, "lon": 106.957556, "isNew": false}, {"name": "Buah Batu", "zone": "Kota Bandung", "kec": "Lengkong", "landmark": "Dekat Jl. Buah Batu – Turangga", "addr": "Jl. Guntursari Wetan No.22, Turangga, Kec. Lengkong, Kota Bandung 40262", "lat": -6.945498, "lon": 107.634041, "isNew": false}, {"name": "Ciumbuleuit", "zone": "Kota Bandung", "kec": "Cidadap", "landmark": "Dekat kampus UNPAR", "addr": "Jl. Ciumbuleuit No. 106a, Kec. Cidadap, Kota Bandung 40142", "lat": -6.873303, "lon": 107.605046, "isNew": false}, {"name": "Kiara Artha", "zone": "Kota Bandung", "kec": "Batununggal", "landmark": "Dekat Kiara Artha Park", "addr": "Jl. Banten No.7, Kebonwaru, Kec. Batununggal, Kota Bandung 40272", "lat": -6.914886, "lon": 107.640502, "isNew": false}, {"name": "Melong", "zone": "Kota Bandung", "kec": "Bandung Kulon", "landmark": "Kawasan Cijerah, dekat batas Cimahi", "addr": "Jl. Melong Asih No.62, Cijerah, Kec. Bandung Kulon, Kota Bandung 40213", "lat": -6.91936, "lon": 107.566716, "isNew": false}, {"name": "Metro", "zone": "Kota Bandung", "kec": "Buahbatu", "landmark": "Dekat Metro Indah Mall", "addr": "Jl. Soekarno-Hatta No.723B, Jatisari, Kec. Buahbatu, Kota Bandung 40286", "lat": -6.93895, "lon": 107.664463, "isNew": false}, {"name": "Peta", "zone": "Kota Bandung", "kec": "Bojongloa Kaler", "landmark": "Jl. Peta, dekat Jl. Kopo", "addr": "Jl. Peta No.140, Suka Asih, Kec. Bojongloa Kaler, Kota Bandung 40232", "lat": -6.935578, "lon": 107.592818, "isNew": false}, {"name": "Ujung Berung", "zone": "Kota Bandung", "kec": "Ujung Berung", "landmark": "Jl. A.H. Nasution", "addr": "Jl. A. H. Nasution No. 35A, Pakemitan, Kec. Ujung Berung, Kota Bandung 40294", "lat": -6.912712, "lon": 107.692767, "isNew": false}, {"name": "Teuku Umar", "zone": "Kota Bandung", "kec": "Coblong", "landmark": "Jl. Teuku Umar, dekat Jl. Dipatiukur", "addr": null, "lat": -6.893, "lon": 107.6155, "isNew": true}, {"name": "Cimahi Tengah", "zone": "Kota Cimahi", "kec": "Cimahi Tengah", "landmark": "Jl. Gatot Subroto, pusat kota Cimahi", "addr": "Jl. Gatot Subroto No.F-20, Karangmekar, Kec. Cimahi Tengah, Kota Cimahi 40523", "lat": -6.885305, "lon": 107.538233, "isNew": false}, {"name": "Jatinangor", "zone": "Kab. Sumedang", "kec": "Jatinangor", "landmark": "Dekat kampus Unpad & ITB Jatinangor", "addr": "Jl. Raya Jatinangor Km. 20, Cibeusi, Kec. Jatinangor, Kab. Sumedang 45363", "lat": -6.934976, "lon": 107.765512, "isNew": false}, {"name": "Citraland", "zone": "Surabaya", "kec": "Lakarsantri", "landmark": "Kawasan CitraLand, dekat Bukit Telaga Golf", "addr": "Jl. Bukit Telaga Golf No. 26 Blok TC-3, Lidah Kulon, Kec. Lakarsantri, Surabaya 60213", "lat": -7.294217, "lon": 112.651047, "isNew": false}];
+const ZONES = [{"name": "Jakarta Selatan", "color": "#0076F9", "region": "Jabodetabek"}, {"name": "Jakarta Timur", "color": "#6E56CF", "region": "Jabodetabek"}, {"name": "Jakarta Barat", "color": "#00A2C7", "region": "Jabodetabek"}, {"name": "Tangerang Selatan", "color": "#12A594", "region": "Jabodetabek"}, {"name": "Kota Tangerang", "color": "#2F9E44", "region": "Jabodetabek"}, {"name": "Depok", "color": "#D9A400", "region": "Jabodetabek"}, {"name": "Kota Bekasi", "color": "#D6409F", "region": "Jabodetabek"}, {"name": "Kab. Bogor", "color": "#8D6E63", "region": "Jabodetabek"}, {"name": "Kota Bandung", "color": "#F47920", "region": "Bandung Raya"}, {"name": "Kota Cimahi", "color": "#CA3625", "region": "Bandung Raya"}, {"name": "Kab. Sumedang", "color": "#7C9C1F", "region": "Bandung Raya"}, {"name": "Surabaya", "color": "#004DBD", "region": "Surabaya"}];
+const SCHOOLS = [{"name": "SMK Negeri 28 Jakarta", "lat": -6.2843, "lon": 106.7945}, {"name": "SMK Negeri 30 Jakarta", "lat": -6.2354, "lon": 106.791}, {"name": "SMK Negeri 32 Jakarta", "lat": -6.2292, "lon": 106.8496}, {"name": "SMK Negeri 37 Jakarta", "lat": -6.2879, "lon": 106.8428}, {"name": "SMK Negeri 63 Jakarta", "lat": -6.3576, "lon": 106.8056}, {"name": "SMK Wisata Indonesia", "lat": -6.3108, "lon": 106.8352}, {"name": "SMK Keluarga Widuri", "lat": -6.3037, "lon": 106.788, "note": "Titik dari SMA Keluarga Widuri (alamat sama)"}, {"name": "SMK Negeri 24 Jakarta", "lat": -6.3219, "lon": 106.8993}, {"name": "SMK Negeri 60 Jakarta", "lat": -6.1729, "lon": 106.7758}, {"name": "SMK Negeri 62 Jakarta", "lat": -6.3372, "lon": 106.8393}, {"name": "SMK Patria Wisata", "lat": -6.2771, "lon": 106.8247}, {"name": "SMK Negeri 3 Kota Bekasi", "lat": -6.2824, "lon": 107.0258}, {"name": "SMK Multicomp Depok", "lat": -6.4339, "lon": 106.821}, {"name": "SMK Santa Maria Monica", "lat": -6.2326, "lon": 107.0236, "note": "Titik dari SD Santa Maria Monica (alamat sama)"}, {"name": "SMKS Manggala", "lat": -6.2248, "lon": 106.7132, "note": "Titik dari SMA Manggala (alamat sama)"}];
+const RADIUS_KM = 5;
+const zoneBy = Object.fromEntries(ZONES.map(z => [z.name, z]));
+const hidden = new Set();
+let area = "all", query = "";
+
+const map = L.map("map", { zoomControl: true, scrollWheelZoom: true });
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const gmaps = o => "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent(o.isNew ? "Jl. Teuku Umar, Coblong, Bandung" : "Bagi Kopi " + o.name);
+
+OUTLETS.forEach(o => {
+  const z = zoneBy[o.zone];
+  o.region = z.region;
+  const icon = L.divIcon({ className: "", html: `<div class="pin${o.isNew ? " new" : ""}" style="background:${z.color}"></div>`, iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10] });
+  o.marker = L.marker([o.lat, o.lon], { icon, title: o.name, riseOnHover: true })
+    .bindTooltip(o.name, { permanent: true, direction: "right", offset: [12, 0], className: "lbl" })
+    .bindPopup(`<div class="pp">
+      <span class="pp-zone" style="background:${z.color}">${esc(o.zone)}</span>
+      <h3>Bagi Kopi ${esc(o.name)}</h3>
+      <dl>
+        <dt>Wilayah</dt><dd>${o.kec ? "Kec. " + esc(o.kec) + ", " : ""}${esc(o.zone)} · ${esc(o.region)}</dd>
+        <dt>Patokan (perkiraan)</dt><dd>${esc(o.landmark)}</dd>
+        ${o.addr ? `<dt>Alamat</dt><dd>${esc(o.addr)}</dd>` : ""}
+      </dl>
+      ${o.isNew ? `<div class="new">Outlet baru · grand opening 19 Des 2026. Posisi pin masih perkiraan.</div>` : ""}
+      <a class="gm" href="${gmaps(o)}" target="_blank" rel="noopener">Buka di Google Maps</a>
+    </div>`);
+  o.marker.on("popupopen", () => setActive(o));
+  o.marker.on("mouseover", () => o.marker.getTooltip().setOpacity(1));
+  o.marker.on("mouseout", () => { if (map.getZoom() < 12) o.marker.getTooltip().setOpacity(0); });
+});
+
+// ---- SMK layer: each school shows distance to its nearest outlet; only schools within RADIUS_KM are drawn
+function km(a, b) {
+  const R = 6371, r = x => x * Math.PI / 180;
+  const dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const schoolLayer = L.layerGroup().addTo(map);
+SCHOOLS.forEach(s => {
+  let best = null, bestD = Infinity;
+  OUTLETS.forEach(o => { const d = km(s, o); if (d < bestD) { bestD = d; best = o; } });
+  if (bestD > RADIUS_KM) return;
+  const icon = L.divIcon({ className: "", html: '<div class="sch">S</div>', iconSize: [18, 18], iconAnchor: [9, 9], popupAnchor: [0, -8] });
+  L.marker([s.lat, s.lon], { icon, title: s.name })
+    .bindPopup(`<div class="pp"><span class="pp-zone" style="background:#191919">SMK</span>
+      <h3>${esc(s.name)}</h3>
+      <dl><dt>Outlet terdekat</dt><dd><b>${bestD.toFixed(1)} km</b> ke Bagi Kopi ${esc(best.name)}</dd>${s.note ? `<dt>Catatan</dt><dd>${esc(s.note)}</dd>` : ""}</dl></div>`)
+    .addTo(schoolLayer);
+});
+if (schoolLayer.getLayers().length) {
+  const btn = document.getElementById("schBtn");
+  btn.hidden = false;
+  btn.onclick = () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    on ? schoolLayer.addTo(map) : map.removeLayer(schoolLayer);
+  };
+}
+
+function visible(o) {
+  if (hidden.has(o.zone)) return false;
+  if (area !== "all" && o.region !== area) return false;
+  if (query) {
+    const hay = [o.name, o.zone, o.kec, o.landmark, o.addr, o.region].join(" ").toLowerCase();
+    if (!hay.includes(query)) return false;
+  }
+  return true;
+}
+
+function updateLabels() {
+  const show = map.getZoom() >= 12;
+  OUTLETS.forEach(o => { const t = o.marker.getTooltip(); if (t) t.setOpacity(show ? 1 : 0); });
+}
+
+function render(fit) {
+  const shown = OUTLETS.filter(visible);
+  OUTLETS.forEach(o => { const on = shown.includes(o); if (on && !map.hasLayer(o.marker)) o.marker.addTo(map); if (!on && map.hasLayer(o.marker)) map.removeLayer(o.marker); });
+  const nZones = new Set(shown.map(o => o.zone)).size;
+  document.getElementById("sub").textContent = `${shown.length} outlet · ${nZones} wilayah${area !== "all" ? " · " + area : ""}`;
+
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  ZONES.forEach(z => {
+    if (area !== "all" && z.region !== area) return;
+    const all = OUTLETS.filter(o => o.zone === z.name).sort((a, b) => a.name.localeCompare(b.name));
+    const items = all.filter(o => visible(o) || (hidden.has(z.name) && !query));
+    if (query && !items.length) return;
+    const sec = document.createElement("div");
+    sec.className = "zone";
+    const btn = document.createElement("button");
+    btn.className = "zone-h";
+    btn.setAttribute("aria-pressed", String(!hidden.has(z.name)));
+    btn.innerHTML = `<span class="sw" style="background:${z.color}"></span>${esc(z.name)}<span class="cnt">${all.length}</span>`;
+    btn.onclick = () => { hidden.has(z.name) ? hidden.delete(z.name) : hidden.add(z.name); render(false); };
+    sec.appendChild(btn);
+    if (!hidden.has(z.name)) items.forEach(o => {
+      const it = document.createElement("button");
+      it.className = "item"; o.el = it;
+      it.innerHTML = `<b>${esc(o.name)}</b>${o.isNew ? '<span class="badge">BARU</span>' : ""}<small>${o.kec ? "Kec. " + esc(o.kec) + " · " : ""}${esc(o.landmark)}</small>`;
+      it.onclick = () => { map.flyTo([o.lat, o.lon], 15, { duration: .8 }); setTimeout(() => o.marker.openPopup(), 850); };
+      sec.appendChild(it);
+    });
+    list.appendChild(sec);
+  });
+  if (fit && shown.length) map.fitBounds(L.latLngBounds(shown.map(o => [o.lat, o.lon])).pad(0.12), { maxZoom: 13 });
+  updateLabels();
+}
+
+function setActive(o) {
+  document.querySelectorAll(".item.active").forEach(e => e.classList.remove("active"));
+  if (o.el) { o.el.classList.add("active"); o.el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+}
+
+document.getElementById("areas").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  area = b.dataset.area;
+  document.querySelectorAll("#areas .chip").forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+  render(true);
+});
+document.getElementById("q").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); render(!!query); });
+map.on("zoomend", updateLabels);
+
+render(true);
+</script>
+</body>
+</html>
